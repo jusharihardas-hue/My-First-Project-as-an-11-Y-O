@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AURA // Premium Timepiece</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Montserrat:wght@200;400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --gold: #d4af37;
+            --gold-light: #f3e5ab;
+            --gold-dark: #aa7c11;
+            --bg-dark: #050811;
+            --panel-bg: rgba(10, 18, 36, 0.45);
+            --panel-border: rgba(212, 175, 55, 0.15);
+            --glow: rgba(212, 175, 55, 0.25);
+            --transition: all 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+            --slider-transition: all 0.2s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--bg-dark);
+            color: #ffffff;
+        }
+
+        /* ================= LOADING SCREEN ================= */
+        #splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, #0a1424 0%, #02050a 100%);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 1.5s ease, transform 1.5s ease;
+            will-change: opacity, transform;
+        }
+
+        .forest-bg {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 40%;
+            pointer-events: none;
+            opacity: 0.15;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400' preserveAspectRatio='none'%3E%3Cpath d='M0,400 L1200,400 L1200,250 L1170,220 L1150,240 L1110,190 L1080,220 L1040,160 L1010,195 L960,130 L930,170 L880,110 L840,160 L800,120 L760,175 L710,130 L660,190 L620,150 L580,210 L540,165 L490,220 L440,140 L400,190 L360,150 L310,210 L270,160 L220,230 L180,180 L130,240 L90,190 L50,235 L0,180 Z' fill='%23d4af37'/%3E%3C/svg%3E");
+            background-size: 100% 100%;
+        }
+
+        .splash-title {
+            font-family: 'Cinzel', serif;
+            font-size: 2.5rem;
+            letter-spacing: 0.6rem;
+            color: var(--gold);
+            margin-bottom: 5px;
+            text-shadow: 0 0 20px var(--glow);
+            opacity: 0;
+            animation: fadeIn 2s forwards 0.5s;
+        }
+
+        .splash-subtitle {
+            font-size: 0.8rem;
+            letter-spacing: 0.4rem;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.4);
+            margin-bottom: 50px;
+            opacity: 0;
+            animation: fadeIn 2s forwards 0.9s;
+        }
+
+        .loading-container {
+            width: 240px;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.05);
+            position: relative;
+            overflow: hidden;
+            border-radius: 2px;
+        }
+
+        .loading-bar {
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, var(--gold), transparent);
+            animation: load 2.5s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+        }
+
+        /* ================= MAIN INTERFACE ================= */
+        #app-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle at 50% 30%, #0f1b2f 0%, #040710 100%);
+            opacity: 0;
+            transition: opacity 2s ease, filter 0.8s ease;
+            will-change: opacity, filter;
+        }
+
+        canvas#stars {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .ambient-glow {
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(212, 175, 55, 0.03) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .timepiece-frame {
+            position: relative;
+            z-index: 10;
+            width: 90%;
+            max-width: 480px;
+            padding: 40px;
+            border-radius: 24px;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            text-align: center;
+            transform: translateY(20px);
+            transition: var(--transition);
+        }
+
+        .brand {
+            font-family: 'Cinzel', serif;
+            font-size: 1.4rem;
+            letter-spacing: 0.5rem;
+            color: var(--gold);
+            margin-bottom: 30px;
+            text-shadow: 0 0 10px var(--glow);
+        }
+
+        .nav-icon {
+            position: absolute;
+            top: 25px;
+            cursor: pointer;
+            fill: rgba(255, 255, 255, 0.3);
+            transition: var(--transition);
+            z-index: 12;
+        }
+
+        .nav-icon:hover {
+            fill: var(--gold);
+        }
+
+        #open-settings { right: 25px; }
+        #open-settings:hover { transform: rotate(45deg); }
+        #open-profile { right: 65px; }
+        #trigger-exit { left: 25px; }
+
+        .modes-container {
+            position: relative;
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 40px;
+            background: rgba(0, 0, 0, 0.25);
+            padding: 4px;
+            border-radius: 30px;
+            border: 1px solid rgba(212, 175, 55, 0.1);
+            z-index: 1;
+        }
+
+        .mode-glider {
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            height: calc(100% - 8px);
+            width: calc(33.333% - 5.33px);
+            background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold) 100%);
+            border-radius: 25px;
+            box-shadow: 0 4px 15px rgba(212, 175, 55, 0.35);
+            z-index: 0;
+            transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+            will-change: transform;
+        }
+
+        .mode-btn {
+            position: relative;
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: rgba(255, 255, 255, 0.4);
+            padding: 12px 0;
+            font-size: 0.75rem;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 500;
+            letter-spacing: 0.15rem;
+            text-transform: uppercase;
+            cursor: pointer;
+            z-index: 2;
+            transition: color 0.4s ease;
+        }
+
+        .mode-btn.active {
+            color: var(--bg-dark);
+            font-weight: 600;
+        }
+
+        .timer-display-wrap {
+            position: relative;
+            width: 280px;
+            height: 280px;
+            margin: 0 auto 40px auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .svg-ring {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .svg-ring circle {
+            width: 100%;
+            height: 100%;
+            fill: none;
+            stroke-width: 3;
+            stroke-linecap: round;
+        }
+
+        .svg-ring .track { stroke: rgba(255, 255, 255, 0.03); }
+
+        .svg-ring .progress {
+            stroke: url(#gold-gradient);
+            stroke-dasharray: 816;
+            stroke-dashoffset: 816;
+            transition: stroke-dashoffset 0.3s linear;
+            filter: drop-shadow(0px 0px 8px rgba(212, 175, 55, 0.5));
+            will-change: stroke-dashoffset;
+        }
+
+        .time-digits {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 200;
+            font-size: 4rem;
+            letter-spacing: -1px;
+            color: #ffffff;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .time-label {
+            position: absolute;
+            bottom: 65px;
+            font-size: 0.7rem;
+            letter-spacing: 0.2rem;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.3);
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 25px;
+        }
+
+        .btn {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        .btn-secondary {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            fill: rgba(255, 255, 255, 0.6);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--gold);
+            fill: var(--gold);
+            box-shadow: 0 0 15px rgba(212, 175, 55, 0.15);
+        }
+
+        .btn-main {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold) 100%);
+            box-shadow: 0 10px 25px rgba(212, 175, 55, 0.2);
+            fill: var(--bg-dark);
+        }
+
+        .btn-main:hover {
+            transform: scale(1.05);
+            box-shadow: 0 15px 30px rgba(212, 175, 55, 0.35);
+        }
+
+        .drawer-panel {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 24px;
+            background: rgba(6, 12, 26, 0.98);
+            z-index: 20;
+            padding: 35px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            opacity: 0;
+            pointer-events: none;
+            transition: var(--transition);
+            transform: scale(0.95);
+            overflow-y: auto;
+            will-change: transform, opacity;
+        }
+
+        .drawer-panel.open {
+            opacity: 1;
+            pointer-events: auto;
+            transform: scale(1);
+        }
+
+        .panel-title {
+            font-family: 'Cinzel', serif;
+            font-size: 1.2rem;
+            color: var(--gold);
+            letter-spacing: 0.3rem;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .close-panel {
+            cursor: pointer;
+            fill: rgba(255, 255, 255, 0.4);
+            transition: var(--transition);
+        }
+
+        .close-panel:hover { fill: #ffffff; }
+
+        .setting-row { margin-bottom: 30px; text-align: left; }
+
+        .setting-row label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.15rem;
+            color: rgba(255, 255, 255, 0.6);
+            margin-bottom: 15px;
+        }
+
+        .setting-row label span { color: var(--gold); font-weight: 600; }
+
+        .slider-wrapper {
+            position: relative;
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 2px;
+            display: flex;
+            align-items: center;
+        }
+
+        .slider-fill {
+            position: absolute;
+            height: 100%;
+            background: linear-gradient(90deg, var(--gold-dark), var(--gold));
+            border-radius: 2px;
+            pointer-events: none;
+            left: 0;
+            width: 0%;
+        }
+
+        input[type="range"].premium-slider {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+            position: absolute;
+            z-index: 2;
+            cursor: pointer;
+        }
+
+        input[type="range"].premium-slider:focus { outline: none; }
+
+        input[type="range"].premium-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 2px solid var(--gold);
+            box-shadow: 0 0 10px rgba(212, 175, 55, 0.8);
+            transition: var(--slider-transition);
+        }
+
+        input[type="range"].premium-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.3);
+            background: var(--gold-light);
+            box-shadow: 0 0 18px rgba(212, 175, 55, 1);
+        }
+
+        /* ================= AUTH SYSTEM & METRICS ================= */
+        .auth-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            text-align: left;
+        }
+
+        .auth-input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .auth-input-group label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1rem;
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .premium-input {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(212, 175, 55, 0.15);
+            padding: 12px 16px;
+            border-radius: 8px;
+            color: #ffffff;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.85rem;
+            letter-spacing: 0.05rem;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        .premium-input:focus {
+            border-color: var(--gold);
+            background: rgba(212, 175, 55, 0.05);
+            box-shadow: 0 0 10px rgba(212, 175, 55, 0.1);
+        }
+
+        .premium-btn {
+            background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold) 100%);
+            color: var(--bg-dark);
+            border: none;
+            padding: 14px;
+            border-radius: 8px;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 600;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.15rem;
+            cursor: pointer;
+            transition: var(--transition);
+            margin-top: 10px;
+        }
+
+        .premium-btn:hover {
+            box-shadow: 0 5px 15px rgba(212, 175, 55, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .user-profile-view { text-align: left; }
+
+        .profile-tier-badge {
+            font-family: 'Cinzel', serif;
+            font-size: 0.85rem;
+            font-weight: 600;
+            letter-spacing: 0.15rem;
+            color: var(--gold);
+            text-shadow: 0 0 10px var(--glow);
+            margin-bottom: 12px;
+            text-transform: uppercase;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .metric-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 12px 14px;
+            border-radius: 10px;
+        }
+
+        .metric-card .m-label {
+            font-size: 0.6rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05rem;
+            color: rgba(255,255,255,0.4);
+            margin-bottom: 4px;
+        }
+
+        .metric-card .m-val {
+            font-size: 1.1rem;
+            font-weight: 300;
+            color: #ffffff;
+        }
+
+        .metric-card .m-val span {
+            font-size: 0.7rem;
+            color: var(--gold);
+            margin-left: 2px;
+        }
+
+        .leaderboard-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.15rem;
+            color: rgba(255, 255, 255, 0.4);
+            margin-bottom: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .leaderboard-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 190px;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+
+        .leaderboard-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 14px;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 8px;
+            border-left: 2px solid transparent;
+            font-size: 0.8rem;
+            transition: var(--transition);
+        }
+
+        .leaderboard-item.is-user {
+            background: rgba(212, 175, 55, 0.06);
+            border-left-color: var(--gold);
+            box-shadow: inset 0 0 10px rgba(212, 175, 55, 0.03);
+        }
+
+        .leaderboard-rank {
+            font-family: 'Cinzel', serif;
+            font-weight: 600;
+            color: var(--gold);
+            margin-right: 10px;
+            width: 22px;
+            display: inline-block;
+        }
+
+        .leaderboard-name-meta {
+            display: inline-flex;
+            flex-direction: column;
+        }
+
+        .leaderboard-tier-sub {
+            font-size: 0.6rem;
+            color: rgba(255, 255, 255, 0.3);
+            text-transform: uppercase;
+            letter-spacing: 0.05rem;
+            margin-top: 1px;
+        }
+
+        .leaderboard-right-box {
+            text-align: right;
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+        }
+
+        .leaderboard-score { color: #ffffff; font-weight: 600; }
+        .leaderboard-sub-metrics { font-size: 0.6rem; color: rgba(255, 255, 255, 0.4); }
+
+        /* ================= EXIT OVERLAY ================= */
+        #exit-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(3, 6, 12, 0.75);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            z-index: 2000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+            will-change: opacity;
+        }
+
+        #exit-overlay.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .exit-card {
+            width: 90%;
+            max-width: 400px;
+            padding: 40px;
+            background: rgba(10, 18, 36, 0.7);
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            border-radius: 24px;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.05);
+            text-align: center;
+            transform: translateY(30px);
+            transition: transform 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+            will-change: transform;
+        }
+
+        #exit-overlay.visible .exit-card { transform: translateY(0); }
+        .exit-title { font-family: 'Cinzel', serif; font-size: 1.3rem; letter-spacing: 0.3rem; color: var(--gold); margin-bottom: 15px; }
+        .exit-subtitle { font-size: 0.85rem; color: rgba(255, 255, 255, 0.5); margin-bottom: 35px; letter-spacing: 0.05rem; }
+        .exit-actions { display: flex; gap: 15px; justify-content: center; }
+
+        .exit-btn {
+            padding: 12px 30px;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.15rem;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: var(--transition);
+            outline: none;
+            flex: 1;
+        }
+
+        .btn-confirm {
+            background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold) 100%);
+            color: var(--bg-dark);
+            border: none;
+            box-shadow: 0 5px 15px rgba(212, 175, 55, 0.2);
+        }
+
+        .btn-confirm:hover {
+            box-shadow: 0 8px 25px rgba(212, 175, 55, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .btn-cancel {
+            background: transparent;
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-cancel:hover {
+            border-color: var(--gold);
+            color: var(--gold);
+            background: rgba(212, 175, 55, 0.03);
+        }
+
+        .app-terminated {
+            transform: scale(0.9) !important;
+            opacity: 0 !important;
+            transition: all 1.5s cubic-bezier(0.25, 1, 0.5, 1) !important;
+        }
+
+        @keyframes fadeIn { to { opacity: 1; } }
+        @keyframes load { to { left: 100%; } }
+        
+        .pulse-active { animation: ringPulse 3s infinite ease-in-out; }
+        @keyframes ringPulse {
+            0%, 100% { filter: drop-shadow(0px 0px 4px rgba(212, 175, 55, 0.3)); }
+            50% { filter: drop-shadow(0px 0px 16px rgba(212, 175, 55, 0.6)); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="splash-screen">
+        <div class="splash-title">AURA</div>
+        <div class="splash-subtitle">Horology of Focus</div>
+        <div class="loading-container">
+            <div class="loading-bar"></div>
+        </div>
+        <div class="forest-bg"></div>
+    </div>
+
+    <div id="app-container">
+        <canvas id="stars"></canvas>
+        <div class="ambient-glow"></div>
+
+        <div class="timepiece-frame" id="main-frame">
+            <svg class="nav-icon" id="trigger-exit" xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 -960 960 960" width="20">
+                <path d="M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h280v80H200v560h280v80H200Zm440-160-55-58 102-102H360v-80h327L585-622l55-58 200 200-200 200Z"/>
+            </svg>
+
+            <svg class="nav-icon" id="open-profile" xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 -960 960 960" width="20">
+                <path d="M480-480q-66 0-113-47t-47-113q0-66 47-113t113-47q66 0 113 47t47 113q0 66-47 113t-113 47ZM160-240v-32q0-34 17.5-62.5T226-378q62-31 126-46.5T480-440q64 0 128 15.5T734-378q31 15 48.5 43.5T800-272v32q0 33-23.5 56.5T720-160H240q-33 0-56.5-23.5T160-240Z"/>
+            </svg>
+
+            <svg class="nav-icon" id="open-settings" xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 -960 960 960" width="20">
+                <path d="M370-80v-110q-20-8-38-19t-34-25l-98 42-100-173 80-62q-2-13-2-26t2-26l-80-62 100-173 98 42q16-14 34-25t38-19v-110h200v110q20 8 38 19t34 25l98-42 100 173-80 62q2 13 2 26t-2 26l80 62-100 173-98-42q-16 14-34 25t-38 19v110H370Zm110-280q50 0 85-35t35-85q0-50-35-85t-85-35q-50 0-85 35t-35 85q0 50 35 85t85 35Z"/>
+            </svg>
+
+            <div class="brand">AURA</div>
+
+            <div class="modes-container" id="modes-btn-container">
+                <div class="mode-glider" id="glider"></div>
+                <button class="mode-btn active" data-mode="focus" data-index="0">Focus</button>
+                <button class="mode-btn" data-mode="shortBreak" data-index="1">Rest</button>
+                <button class="mode-btn" data-mode="longBreak" data-index="2">Deep Rest</button>
+            </div>
+
+            <div class="timer-display-wrap">
+                <svg class="svg-ring" viewBox="0 0 280 280">
+                    <defs>
+                        <linearGradient id="gold-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#f3e5ab" />
+                            <stop offset="100%" stop-color="#d4af37" />
+                        </linearGradient>
+                    </defs>
+                    <circle class="track" cx="140" cy="140" r="130"></circle>
+                    <circle class="progress" id="progress-ring" cx="140" cy="140" r="130"></circle>
+                </svg>
+                
+                <div class="time-digits" id="countdown-render">25:00</div>
+                <div class="time-label" id="mode-label">In Session</div>
+            </div>
+
+            <div class="controls">
+                <button class="btn btn-secondary" id="reset-btn" title="Reset Counter">
+                    <svg xmlns="http://www.w3.org/2000/svg" height="22" viewBox="0 -960 960 960" width="22">
+                        <path d="M480-160q-134 0-227-93t-93-227q0-134 93-227t227-93q69 0 132 28.5T720-690v-110h80v260H540v-80h142q-44-52-106-81t-136-29q-100 0-170 70t-70 170q0 100 70 170t170 70q100 0 170-70t70-170h80q0 134-93 227t-227 93Z"/>
+                    </svg>
+                </button>
+
+                <button class="btn btn-main" id="trigger-btn" title="Initiate Session">
+                    <svg id="trigger-icon" xmlns="http://www.w3.org/2000/svg" height="36" viewBox="0 -960 960 960" width="36">
+                        <path d="M320-203v-554l440 277-440 277Z"/>
+                    </svg>
+                </button>
+
+                <button class="btn btn-secondary" id="skip-btn" title="Skip Session">
+                    <svg xmlns="http://www.w3.org/2000/svg" height="22" viewBox="0 -960 960 960" width="22">
+                        <path d="M660-240v-480h80v480h-80Zm-440 0v-480l360 240-360 240Z"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="drawer-panel" id="settings-panel">
+                <div class="panel-title">
+                    <span>Engine Settings</span>
+                    <svg class="close-panel" id="close-settings" xmlns="http://www.w3.org/2000/svg" height="22" viewBox="0 -960 960 960" width="22">
+                        <path d="m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z"/>
+                    </svg>
+                </div>
+
+                <div class="setting-row">
+                    <label>Focus Duration <span id="val-focus">25m</span></label>
+                    <div class="slider-wrapper">
+                        <div class="slider-fill" id="fill-focus"></div>
+                        <input type="range" id="input-focus" class="premium-slider" min="1" max="120" value="25">
+                    </div>
+                </div>
+
+                <div class="setting-row">
+                    <label>Short Rest <span id="val-short">5m</span></label>
+                    <div class="slider-wrapper">
+                        <div class="slider-fill" id="fill-short"></div>
+                        <input type="range" id="input-short" class="premium-slider" min="1" max="45" value="5">
+                    </div>
+                </div>
+
+                <div class="setting-row">
+                    <label>Deep Rest <span id="val-long">15m</span></label>
+                    <div class="slider-wrapper">
+                        <div class="slider-fill" id="fill-long"></div>
+                        <input type="range" id="input-long" class="premium-slider" min="1" max="60" value="15">
+                    </div>
+                </div>
+            </div>
+
+            <div class="drawer-panel" id="profile-panel">
+                <div class="panel-title">
+                    <span>Matrix Node</span>
+                    <svg class="close-panel" id="close-profile" xmlns="http://www.w3.org/2000/svg" height="22" viewBox="0 -960 960 960" width="22">
+                        <path d="m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z"/>
+                    </svg>
+                </div>
+
+                <div id="auth-state-view" class="auth-form">
+                    <div class="auth-input-group">
+                        <label for="auth-username">Chronos Identity</label>
+                        <input type="text" id="auth-username" class="premium-input" placeholder="Enter username...">
+                    </div>
+                    <div class="auth-input-group">
+                        <label for="auth-password">Secret Key</label>
+                        <input type="password" id="auth-password" class="premium-input" placeholder="••••••••">
+                    </div>
+                    <button class="premium-btn" id="submit-auth-btn">Establish Sync</button>
+                </div>
+
+                <div id="user-state-view" class="user-profile-view" style="display: none;">
+                    <p style="font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05rem; color: rgba(255,255,255,0.4)">Identity Handle</p>
+                    <h3 id="profile-username" style="font-family: 'Cinzel', serif; font-size: 1.4rem; color: #fff; margin-bottom: 2px;">---</h3>
+                    <div class="profile-tier-badge" id="profile-tier">Loading Standing...</div>
+
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="m-label">Total Volume</div>
+                            <div class="m-val" id="metric-volume">0<span>m</span></div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="m-label">Performance Rating</div>
+                            <div class="m-val" id="metric-score">0<span>pts</span></div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="m-label">Completion Rate</div>
+                            <div class="m-val" id="metric-completion">0<span>%</span></div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="m-label">Cancellation Rate</div>
+                            <div class="m-val" id="metric-cancellation">0<span>%</span></div>
+                        </div>
+                    </div>
+
+                    <div class="leaderboard-title">
+                        <span>Matrix Index</span>
+                        <span style="color: var(--gold); font-size: 0.65rem;">Weighted Index Score</span>
+                    </div>
+                    <div class="leaderboard-list" id="leaderboard-render-box"></div>
+                    
+                    <button class="premium-btn" id="logout-btn" style="background: transparent; border: 1px solid rgba(212,175,55,0.3); color: var(--gold); margin-top: 15px; width: 100%;">Sever Sync</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="exit-overlay">
+        <div class="exit-card">
+            <div class="exit-title">AURA TIMEPIECE</div>
+            <div class="exit-subtitle">Are you sure you want to exit?</div>
+            <div class="exit-actions">
+                <button class="exit-btn btn-confirm" id="confirm-exit-btn">Yes</button>
+                <button class="exit-btn btn-cancel" id="cancel-exit-btn">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements Cache
+        const DOM = {
+            canvas: document.getElementById('stars'),
+            splash: document.getElementById('splash-screen'),
+            appContainer: document.getElementById('app-container'),
+            mainFrame: document.getElementById('main-frame'),
+            progressRing: document.getElementById('progress-ring'),
+            countdownRender: document.getElementById('countdown-render'),
+            modeLabel: document.getElementById('mode-label'),
+            triggerBtn: document.getElementById('trigger-btn'),
+            triggerIcon: document.getElementById('trigger-icon'),
+            glider: document.getElementById('glider'),
+            modesContainer: document.getElementById('modes-btn-container'),
+            modeButtons: document.querySelectorAll('.mode-btn'),
+            resetBtn: document.getElementById('reset-btn'),
+            skipBtn: document.getElementById('skip-btn'),
+            openSettings: document.getElementById('open-settings'),
+            closeSettings: document.getElementById('close-settings'),
+            settingsPanel: document.getElementById('settings-panel'),
+            openProfile: document.getElementById('open-profile'),
+            closeProfile: document.getElementById('close-profile'),
+            profilePanel: document.getElementById('profile-panel'),
+            authStateView: document.getElementById('auth-state-view'),
+            userStateView: document.getElementById('user-state-view'),
+            profileUsername: document.getElementById('profile-username'),
+            profileTier: document.getElementById('profile-tier'),
+            metricVolume: document.getElementById('metric-volume'),
+            metricScore: document.getElementById('metric-score'),
+            metricCompletion: document.getElementById('metric-completion'),
+            metricCancellation: document.getElementById('metric-cancellation'),
+            leaderboardBox: document.getElementById('leaderboard-render-box'),
+            submitAuthBtn: document.getElementById('submit-auth-btn'),
+            logoutBtn: document.getElementById('logout-btn'),
+            authUsername: document.getElementById('auth-username'),
+            authPassword: document.getElementById('auth-password'),
+            exitOverlay: document.getElementById('exit-overlay'),
+            triggerExit: document.getElementById('trigger-exit'),
+            cancelExit: document.getElementById('cancel-exit-btn'),
+            confirmExit: document.getElementById('confirm-exit-btn')
+        };
+
+        const AudioEngine = {
+            ctx: null,
+            init() { if(!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); },
+            playChime() {
+                this.init();
+                const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(783.99, this.ctx.currentTime + 0.3);
+                gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 1.5);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(); osc.stop(this.ctx.currentTime + 1.5);
+            }
+        };
+
+        // ================= STAR ENGINE =================
+        // FIXED: Declare context globally here so classes and render pipelines can access it cleanly.
+        const ctx = DOM.canvas.getContext('2d');
+        let starsArray = [];
+        let animationFrameId = null;
+
+        function resizeCanvas() {
+            DOM.canvas.width = window.innerWidth;
+            DOM.canvas.height = window.innerHeight;
+            initStars();
+        }
+
+        class Star {
+            constructor() {
+                this.x = Math.random() * DOM.canvas.width;
+                this.y = Math.random() * DOM.canvas.height;
+                this.size = Math.random() * 1.2;
+                this.alpha = Math.random();
+                this.speed = 0.005 + Math.random() * 0.012;
+            }
+            draw() {
+                ctx.fillStyle = `rgba(255, 255, 255, ${this.alpha})`;
+                ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); ctx.fill();
+            }
+            update() {
+                this.alpha += this.speed;
+                if (this.alpha > 1 || this.alpha < 0) this.speed = -this.speed;
+            }
+        }
+
+        function initStars() {
+            starsArray = [];
+            const count = Math.floor((DOM.canvas.width * DOM.canvas.height) / 6000);
+            for (let i = 0; i < count; i++) starsArray.push(new Star());
+        }
+
+        function animateStars() {
+            ctx.clearRect(0, 0, DOM.canvas.width, DOM.canvas.height);
+            for(let i = 0; i < starsArray.length; i++) {
+                starsArray[i].update();
+                starsArray[i].draw();
+            }
+            animationFrameId = requestAnimationFrame(animateStars);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('DOMContentLoaded', () => {
+            resizeCanvas(); 
+            animateStars();
+            setTimeout(() => {
+                DOM.splash.style.opacity = '0'; 
+                DOM.splash.style.transform = 'scale(1.05)';
+                DOM.appContainer.style.opacity = '1';
+                setTimeout(() => DOM.splash.remove(), 1500);
+            }, 2600);
+        });
+
+        // ================= METRICS & RANKING SYSTEM =================
+        let activeUser = JSON.parse(localStorage.getItem('aura_ranked_user')) || null;
+        const peerCompetitors = [
+            { username: "Aethelgard", focusTime: 240, completed: 10, cancelled: 0 },
+            { username: "Vespera", focusTime: 180, completed: 8, cancelled: 1 },
+            { username: "Kaelen", focusTime: 120, completed: 5, cancelled: 2 },
+            { username: "Elysia", focusTime: 50, completed: 2, cancelled: 4 }
+        ];
+
+        function getTier(score) {
+            if (score >= 90) return "🏆 Elite Focus Master";
+            if (score >= 75) return "⚔️ Deep Work Professional";
+            if (score >= 50) return "⚖️ Steady Achiever";
+            return "⚠️ Inconsistent Catalyst";
+        }
+
+        function calculateMetricsAndScores(user, maxMins) {
+            const totalAttempts = user.completed + user.cancelled;
+            const completionRate = totalAttempts > 0 ? (user.completed / totalAttempts) * 100 : 0;
+            const cancellationRate = totalAttempts > 0 ? (user.cancelled / totalAttempts) * 100 : 0;
+            const volumeScore = (user.focusTime / maxMins) * 40;
+            
+            let finalScore = volumeScore + (completionRate * 0.50) - (cancellationRate * 0.10);
+            finalScore = Math.max(0, Math.min(100, finalScore));
+
+            return {
+                score: Math.round(finalScore * 10) / 10,
+                completion: Math.round(completionRate),
+                cancellation: Math.round(cancellationRate)
+            };
+        }
+
+        function updateAccountInterface() {
+            if (activeUser) {
+                DOM.authStateView.style.display = 'none';
+                DOM.userStateView.style.display = 'block';
+
+                let maxPeerMins = Math.max(...peerCompetitors.map(p => p.focusTime), activeUser.focusTime, 1);
+                const metrics = calculateMetricsAndScores(activeUser, maxPeerMins);
+                
+                DOM.profileUsername.innerText = activeUser.username;
+                DOM.profileTier.innerText = getTier(metrics.score);
+                DOM.metricVolume.innerHTML = `${activeUser.focusTime}<span>m</span>`;
+                DOM.metricScore.innerHTML = `${metrics.score}<span>pts</span>`;
+                DOM.metricCompletion.innerHTML = `${metrics.completion}<span>%</span>`;
+                DOM.metricCancellation.innerHTML = `${metrics.cancellation}<span>%</span>`;
+            } else {
+                DOM.authStateView.style.display = 'flex';
+                DOM.userStateView.style.display = 'none';
+            }
+            renderLeaderboard();
+        }
+
+        function renderLeaderboard() {
+            const list = [];
+            const activeFocusTime = activeUser ? activeUser.focusTime : 0;
+            let maxPeerMins = Math.max(...peerCompetitors.map(x => x.focusTime), activeFocusTime, 1);
+            
+            peerCompetitors.forEach(p => {
+                const total = p.completed + p.cancelled;
+                const comp = total > 0 ? (p.completed / total) * 100 : 0;
+                const canc = total > 0 ? (p.cancelled / total) * 100 : 0;
+                let score = ((p.focusTime / maxPeerMins) * 40) + (comp * 0.50) - (canc * 0.10);
+                score = Math.max(0, Math.min(100, score));
+                list.push({ username: p.username, score: Math.round(score * 10) / 10, focusTime: p.focusTime, comp: Math.round(comp), isUser: false });
+            });
+
+            if (activeUser) {
+                const uMetrics = calculateMetricsAndScores(activeUser, maxPeerMins);
+                list.push({ username: activeUser.username, score: uMetrics.score, focusTime: activeUser.focusTime, comp: uMetrics.completion, isUser: true });
+            }
+
+            list.sort((a, b) => b.score - a.score);
+            
+            let htmlFragment = '';
+            list.forEach((player, idx) => {
+                htmlFragment += `
+                    <div class="leaderboard-item ${player.isUser ? 'is-user' : ''}">
+                        <div>
+                            <span class="leaderboard-rank">#${idx + 1}</span>
+                            <div class="leaderboard-name-meta">
+                                <span>${player.username} ${player.isUser ? '(You)' : ''}</span>
+                                <span class="leaderboard-tier-sub">${getTier(player.score).split(' ')[1]}</span>
+                            </div>
+                        </div>
+                        <div class="leaderboard-right-box">
+                            <span class="leaderboard-score">${player.score} pts</span>
+                            <span class="leaderboard-sub-metrics">${player.focusTime}m | ${player.comp}% Cpl</span>
+                        </div>
+                    </div>
+                `;
+            });
+            DOM.leaderboardBox.innerHTML = htmlFragment;
+        }
+
+        DOM.submitAuthBtn.addEventListener('click', () => {
+            const userIn = DOM.authUsername.value.trim();
+            const passIn = DOM.authPassword.value.trim();
+
+            if (userIn.length < 3 || passIn.length < 4) {
+                alert("Credentials processing failure. Identity handles require 3+ chars, Keys 4+ chars.");
+                return;
+            }
+
+            activeUser = { username: userIn, focusTime: 0, completed: 0, cancelled: 0 };
+            localStorage.setItem('aura_ranked_user', JSON.stringify(activeUser));
+            updateAccountInterface();
+        });
+
+        DOM.logoutBtn.addEventListener('click', () => {
+            activeUser = null;
+            localStorage.removeItem('aura_ranked_user');
+            DOM.authUsername.value = '';
+            DOM.authPassword.value = '';
+            updateAccountInterface();
+        });
+
+        function logSessionEvent(isCompleted, durationMinutes = 0) {
+            if (!activeUser) return;
+            if (isCompleted) {
+                activeUser.completed += 1;
+                activeUser.focusTime += parseInt(durationMinutes);
+            } else {
+                activeUser.cancelled += 1;
+            }
+            localStorage.setItem('aura_ranked_user', JSON.stringify(activeUser));
+            updateAccountInterface();
+        }
+
+        updateAccountInterface();
+
+        // ================= CHRONOMETER ENGINE =================
+        let config = { focus: 25 * 60, shortBreak: 5 * 60, longBreak: 15 * 60 };
+        let currentMode = 'focus';
+        let timeLeft = config.focus;
+        let isRunning = false;
+        let sessionWasActive = false;
+        let expectedTime = null;
+        let timerTimeout = null;
+        const circumference = 2 * Math.PI * 130;
+
+        function updateProgress() {
+            const total = config[currentMode];
+            const offset = circumference - ((timeLeft / total) * circumference);
+            DOM.progressRing.style.strokeDashoffset = offset;
+        }
+
+        function displayTime() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            const displayStr = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            DOM.countdownRender.innerText = displayStr;
+            document.title = `(${displayStr}) AURA`;
+        }
+
+        function switchMode(mode, index) {
+            if (currentMode === 'focus' && sessionWasActive) {
+                logSessionEvent(false);
+            }
+            currentMode = mode;
+            sessionWasActive = false;
+            DOM.glider.style.transform = `translateX(${index * 100}%)`;
+            
+            DOM.modeButtons.forEach((btn, idx) => {
+                btn.classList.toggle('active', idx === index);
+            });
+            
+            DOM.modeLabel.innerText = mode === 'focus' ? "In Session" : mode === 'shortBreak' ? "Short Rest" : "Deep Rest";
+            haltTimer();
+            timeLeft = config[currentMode];
+            displayTime();
+            updateProgress();
+        }
+
+        DOM.modesContainer.addEventListener('click', (e) => {
+            const btn = e.target.closest('.mode-btn');
+            if(!btn) return;
+            switchMode(btn.dataset.mode, parseInt(btn.dataset.index));
+        });
+
+        function toggleTimer() { isRunning ? haltTimer() : startTimer(); }
+
+        function step() {
+            if (!isRunning) return;
+            
+            const drift = Date.now() - expectedTime;
+            if (drift > 5000) {
+                timeLeft = Math.max(0, timeLeft - Math.floor(drift / 1000));
+            } else {
+                timeLeft--;
+            }
+
+            if (timeLeft >= 0) {
+                displayTime();
+                updateProgress();
+                expectedTime += 1000;
+                timerTimeout = setTimeout(step, Math.max(0, 1000 - drift));
+            } else {
+                AudioEngine.playChime(); 
+                if(currentMode === 'focus') {
+                    logSessionEvent(true, Math.round(config.focus / 60));
+                }
+                sessionWasActive = false;
+                autoSkip();
+            }
+        }
+
+        function startTimer() {
+            if(!isRunning) {
+                isRunning = true;
+                if(currentMode === 'focus') sessionWasActive = true;
+                DOM.progressRing.classList.add('pulse-active');
+                DOM.triggerIcon.innerHTML = `<path d="M560-200v-560h160v560H560Zm-320 0v-560h160v560H240Z"/>`;
+                
+                expectedTime = Date.now() + 1000;
+                timerTimeout = setTimeout(step, 1000);
+            }
+        }
+
+        function haltTimer() {
+            isRunning = false;
+            DOM.progressRing.classList.remove('pulse-active');
+            DOM.triggerIcon.innerHTML = `<path d="M320-203v-554l440 277-440 277Z"/>`;
+            clearTimeout(timerTimeout);
+        }
+
+        function autoSkip() {
+            if(currentMode === 'focus') switchMode('shortBreak', 1);
+            else switchMode('focus', 0);
+        }
+
+        DOM.triggerBtn.addEventListener('click', () => { AudioEngine.init(); toggleTimer(); });
+        
+        DOM.resetBtn.addEventListener('click', () => {
+            if(currentMode === 'focus' && sessionWasActive) logSessionEvent(false);
+            sessionWasActive = false;
+            haltTimer(); 
+            timeLeft = config[currentMode]; 
+            displayTime(); 
+            updateProgress();
+        });
+
+        DOM.skipBtn.addEventListener('click', () => {
+            if(currentMode === 'focus' && sessionWasActive) logSessionEvent(false);
+            sessionWasActive = false;
+            if(currentMode === 'focus') switchMode('shortBreak', 1);
+            else if(currentMode === 'shortBreak') switchMode('longBreak', 2);
+            else switchMode('focus', 0);
+        });
+
+        // Config Overlays Control Wires
+        DOM.openSettings.addEventListener('click', () => {
+            DOM.profilePanel.classList.remove('open');
+            DOM.settingsPanel.classList.add('open');
+        });
+        DOM.closeSettings.addEventListener('click', () => DOM.settingsPanel.classList.remove('open'));
+
+        DOM.openProfile.addEventListener('click', () => {
+            DOM.settingsPanel.classList.remove('open');
+            DOM.profilePanel.classList.add('open');
+            renderLeaderboard();
+        });
+        DOM.closeProfile.addEventListener('click', () => DOM.profilePanel.classList.remove('open'));
+
+        // ================= INTERACTIVE SLIDER MODULE =================
+        function configurePremiumSlider(inputId, fillId, valId, configKey) {
+            const input = document.getElementById(inputId);
+            const fill = document.getElementById(fillId);
+            const valDisplay = document.getElementById(valId);
+
+            function updateSliderView() {
+                const min = input.min || 0;
+                const max = input.max || 100;
+                const percent = ((input.value - min) / (max - min)) * 100;
+                
+                fill.style.width = `${percent}%`;
+                valDisplay.innerText = `${input.value}m`;
+                config[configKey] = input.value * 60;
+                
+                if(currentMode === configKey && !isRunning) {
+                    timeLeft = config[configKey];
+                    displayTime();
+                    updateProgress();
+                }
+            }
+            input.addEventListener('input', updateSliderView);
+            updateSliderView();
+        }
+
+        configurePremiumSlider('input-focus', 'fill-focus', 'val-focus', 'focus');
+        configurePremiumSlider('input-short', 'fill-short', 'val-short', 'shortBreak');
+        configurePremiumSlider('input-long', 'fill-long', 'val-long', 'longBreak');
+
+        // ================= EXIT OVERLAY DRAWER =================
+        DOM.triggerExit.addEventListener('click', () => {
+            haltTimer();
+            DOM.appContainer.style.filter = "blur(12px) brightness(0.6)";
+            DOM.exitOverlay.classList.add('visible');
+        });
+
+        DOM.cancelExit.addEventListener('click', () => {
+            DOM.exitOverlay.classList.remove('visible');
+            DOM.appContainer.style.filter = "none";
+        });
+
+        DOM.confirmExit.addEventListener('click', () => {
+            DOM.exitOverlay.classList.remove('visible');
+            DOM.mainFrame.classList.add('app-terminated');
+            DOM.appContainer.style.opacity = "0";
+            if(animationFrameId) cancelAnimationFrame(animationFrameId);
+            
+            setTimeout(() => {
+                document.body.innerHTML = `
+                    <div style="font-family:'Cinzel', serif; color:#d4af37; display:flex; justify-content:center; align-items:center; height:100vh; background:#050811; letter-spacing:0.3rem; font-size:1.2rem; animation: fadeIn 2s forwards;">
+                        SESSION CONCLUDED. ADIEU.
+                    </div>`;
+            }, 1000);
+        });
+
+        // Init Layout Context
+        displayTime();
+        updateProgress();
+    </script>
+</body>
+</html>
